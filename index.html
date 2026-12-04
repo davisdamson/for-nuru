@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A question for you</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
+         background:#f6dde3; font-family:Georgia,serif; color:#7a1f45; text-align:center; }
+  .card { background:#fffaf5; width:100%; max-width:400px; padding:28px 22px; border-radius:22px; box-shadow:0 10px 30px #7a1f4522; }
+  .big { font-size:64px; }
+  h1 { font-size:25px; }
+  button { font:inherit; border:0; border-radius:30px; padding:12px 28px; margin:8px; cursor:pointer; background:#d9558a; color:#fff; }
+  #no { background:#a874c4; transition:left .15s, top .15s; }
+  input, select { font:inherit; width:100%; padding:10px; margin:8px 0; border:1px solid #e3a9bd; border-radius:10px; }
+  .foods { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .foods button { margin:0; padding:14px 4px; border-radius:14px; background:#fbeaee; color:#7a1f45; border:2px solid transparent; font-size:14px; }
+  .foods span { display:block; font-size:30px; }
+  .foods button.picked { border-color:#a3164f; }
+</style>
+</head>
+<body>
+<main class="card" id="app"></main>
+
+<script>
+// ========== EDIT THIS PART ==========
+const HER_NAME  = "Nuru";
+const YOUR_NAME = "Davis";
+// Your WhatsApp number with country code, no + and no spaces (example: 2557XXXXXXXX).
+// Leave it empty and she will choose the chat herself.
+const WHATSAPP  = "255714114973";
+// Paste your Apps Script web app link here (it ends with /exec)
+const BACKEND_URL = "https://script.google.com/macros/s/AKfycbxgnXFmorT1U8sOA1rrgoIqB11-wHJD2vst9YjV6Ssk31oVz784qCtYMOiC01msqN4-1w/exec";
+const TIMES = ["12:00 PM", "2:00 PM", "4:00 PM", "6:00 PM", "7:00 PM"];
+const FOODS = [            // [emoji, name]
+  ["🍟", "Chipsi mayai"],
+  ["🍚", "Pilau"],
+  ["🍖", "Nyama choma"],
+  ["🍕", "Pizza"],
+  ["🍔", "Burger"],
+  ["🍦", "Ice cream"],
+];
+// ====================================
+
+const app = document.getElementById("app");
+const answer = {};
+function show(html) { app.innerHTML = html; }
+
+function askScreen() {
+  show(`<div class="big">🥺</div>
+    <h1>${HER_NAME}, will you go on a date with me? 🌸</h1>
+    <button id="yes">YES ♥</button><button id="no">no 🐾</button>`);
+  document.getElementById("yes").onclick = yayScreen;
+  runAway(document.getElementById("no"));
+}
+
+// makes a button jump away when she tries to touch it
+function runAway(button) {
+  function dodge(e) {
+    e.preventDefault();
+    button.style.position = "fixed";
+    button.style.margin = "0";
+    button.style.left = Math.random() * (window.innerWidth - button.offsetWidth) + "px";
+    button.style.top = Math.random() * (window.innerHeight - button.offsetHeight) + "px";
+  }
+  ["pointerenter", "pointerdown", "click"].forEach(n => button.addEventListener(n, dodge));
+}
+
+function yayScreen() {
+  show(`<div class="big">🎉</div><h1>WAIT, YOU ACTUALLY SAID YES?? 😭</h1>
+    <p>I was so ready for you to say no 😅</p><button id="next">okay okay! →</button>`);
+  document.getElementById("next").onclick = dateScreen;
+}
+
+function dateScreen() {
+  show(`<div class="big">📅</div><h1>So... when are you free?</h1>
+    <input type="date" id="day">
+    <select id="time"><option value="">Select a time...</option>
+      ${TIMES.map(t => `<option>${t}</option>`).join("")}</select>
+    <button id="next">set the date! ♥</button>`);
+  document.getElementById("next").onclick = () => {
+    answer.day = document.getElementById("day").value;
+    answer.time = document.getElementById("time").value;
+    if (!answer.day || !answer.time) return alert("Pick a day and a time first 🙂");
+    foodScreen();
+  };
+}
+
+function foodScreen() {
+  show(`<h1>What are we feeling? 🍽️</h1>
+    <div class="foods">${FOODS.map((f, i) => `<button data-i="${i}"><span>${f[0]}</span>${f[1]}</button>`).join("")}</div>
+    <button id="next" hidden>that one! →</button>`);
+  const cards = app.querySelectorAll(".foods button");
+  cards.forEach(card => card.onclick = () => {
+    cards.forEach(c => c.classList.remove("picked"));
+    card.classList.add("picked");
+    answer.food = FOODS[card.dataset.i][1];
+    document.getElementById("next").hidden = false;
+  });
+  document.getElementById("next").onclick = meetScreen;
+}
+
+function meetScreen() {
+  show(`<div class="big">🤗</div><h1>When we meet, will you...</h1>
+    <button id="kiss">kiss me 😘</button><button id="no">hug me 🤗</button>`);
+  document.getElementById("kiss").onclick = giftScreen;
+  runAway(document.getElementById("no"));
+}
+
+function giftScreen() {
+  show(`<div class="big">🎁</div><h1>When you reach, you want...</h1>
+    <button id="flowers">flowers 💐</button><button id="bounty">bounty 🍫</button>`);
+  ["flowers", "bounty"].forEach(gift => {
+    document.getElementById(gift).onclick = () => { answer.gift = gift; letterScreen(); };
+  });
+}
+
+function letterScreen() {
+  show(`<h1>Glad you didn't say no. Be ready by ${answer.time} 🚗</h1>
+    <p><i>P.S. Normal people text. I made a website for you. No big deal.</i></p>
+    <p>♥ ♥ ♥ — ${YOUR_NAME}</p><button id="next">ok I accept 💝</button>`);
+  document.getElementById("next").onclick = loveScreen;
+}
+
+function loveScreen() {
+  const text = `I love you too babe 😍 Date: ${answer.day}, time: ${answer.time}, food: ${answer.food}, gift: ${answer.gift}`;
+  show(`<div class="big">😍</div><h1>I love you girl 😍</h1>
+    <button id="send">I love you too babe ♥</button><button id="no">thank you 🙂</button>
+    <p><small>Tapping "I love you too" sends your choices to ${YOUR_NAME}.</small></p>`);
+  document.getElementById("send").onclick = () => {
+    if (BACKEND_URL) {
+      fetch(BACKEND_URL, { method: "POST", mode: "no-cors", keepalive: true,
+        body: new URLSearchParams(answer) });
+    }
+    location.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+  };
+  runAway(document.getElementById("no"));
+}
+
+askScreen();
+</script>
+</body>
+</html>
